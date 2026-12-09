@@ -1429,21 +1429,32 @@ async function processFollowUp(job: Job<ProcessFollowUpJob>): Promise<void> {
     return;
   }
 
-  try {
-    await sendDirectMessage({
-      context: accessToken,
-      instagramAccountId: automation.instagramAccount.instagramId,
-      userId: userId,
-      message: renderMessageWithoutLink({
-        message: automation.followUpMessage,
-        commenterName: commenterName ?? null,
-      }),
-    });
-  } catch (error) {
-    console.log(
-      "[DM Worker] Failed to send follow-up message:",
-      formatError(error)
-    );
+  // A line containing only "---" splits the follow-up into separate DMs,
+  // sent in order a moment apart.
+  const parts = automation.followUpMessage
+    .split(/\r?\n[ \t]*---[ \t]*\r?\n/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  for (let i = 0; i < parts.length; i++) {
+    if (i > 0) await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      await sendDirectMessage({
+        context: accessToken,
+        instagramAccountId: automation.instagramAccount.instagramId,
+        userId: userId,
+        message: renderMessageWithoutLink({
+          message: parts[i],
+          commenterName: commenterName ?? null,
+        }),
+      });
+    } catch (error) {
+      console.log(
+        "[DM Worker] Failed to send follow-up message:",
+        formatError(error)
+      );
+      break;
+    }
   }
 }
 
