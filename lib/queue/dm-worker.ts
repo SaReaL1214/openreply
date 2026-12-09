@@ -1432,7 +1432,7 @@ async function processFollowUp(job: Job<ProcessFollowUpJob>): Promise<void> {
   // A line containing only "---" splits the follow-up into separate DMs,
   // sent in order a moment apart.
   const parts = automation.followUpMessage
-    .split(/\r?\n[ \t]*---[ \t]*\r?\n/)
+    .split(/\r?\n[ \t\u00a0]*[-\u2010-\u2015\u2212\uff0d\u30fc](?:[ \t\u00a0]*[-\u2010-\u2015\u2212\uff0d\u30fc])+[ \t\u00a0]*(?=\r?\n|$)\r?\n?/)
     .map((part) => part.trim())
     .filter(Boolean);
 
